@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import { createUser, getAllUsers, authenticateUser } from '../models/users.js';
+import { getVolunteerProjects, removeVolunteerFromProject } from '../models/projects.js';
 
 const showUserRegistrationForm = (req, res) => {
     res.render('register', { title: 'Register' });
@@ -73,14 +74,30 @@ const requireLogin = (req, res, next) => {
     next();
 };
 
-const showDashboard = (req, res) => {
+const showDashboard = async (req, res) => {
     const user = req.session.user;
+    const volunteerProjects = await getVolunteerProjects(user.user_id);
     res.render('dashboard', { 
         title: 'Dashboard',
         name: user.name,
         email: user.email,
-        role: user.role_name
+        role: user.role_name,
+        volunteerProjects
     });
+};
+
+const processDashboardVolunteerRemoval = async (req, res) => {
+    const projectId = req.params.id;
+
+    try {
+        await removeVolunteerFromProject(req.session.user.user_id, projectId);
+        req.flash('success', 'You are no longer volunteering for this project.');
+    } catch (error) {
+        console.error('Error removing volunteer signup:', error);
+        req.flash('error', 'There was an error removing your volunteer signup.');
+    }
+
+    return res.redirect('/dashboard');
 };
 
 const showUsersPage = async (req, res) => {
@@ -114,4 +131,4 @@ const requireRole = (role) => {
     };
 };
 
-export { showUserRegistrationForm, processUserRegistrationForm, showLoginForm, processLoginForm, processLogout, requireLogin, showDashboard, showUsersPage, requireRole };
+export { showUserRegistrationForm, processUserRegistrationForm, showLoginForm, processLoginForm, processLogout, requireLogin, showDashboard, processDashboardVolunteerRemoval, showUsersPage, requireRole };

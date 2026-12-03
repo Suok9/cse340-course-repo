@@ -2,7 +2,10 @@ import {
     getUpcomingProjects,
     getProjectDetails,
     createProject,
-    updateProject
+    updateProject,
+    addVolunteerToProject,
+    removeVolunteerFromProject,
+    isUserVolunteering
 } from '../models/projects.js';
 import { getCategoriesByProjectId } from '../models/categories.js';
 import { getAllOrganizations } from '../models/organizations.js';
@@ -45,8 +48,39 @@ const showProjectDetailsPage = async (req, res) => {
     }
 
     const categories = await getCategoriesByProjectId(projectId);
+    const isVolunteering = req.session.user
+        ? await isUserVolunteering(req.session.user.user_id, projectId)
+        : false;
     const title = 'Project Details';
-    res.render('project', { title, projectDetails, categories });
+    res.render('project', { title, projectDetails, categories, isVolunteering });
+};
+
+const processVolunteerSignup = async (req, res) => {
+    const projectId = req.params.id;
+
+    try {
+        await addVolunteerToProject(req.session.user.user_id, projectId);
+        req.flash('success', 'You are now volunteering for this project.');
+    } catch (error) {
+        console.error('Error signing up to volunteer:', error);
+        req.flash('error', 'There was an error signing up to volunteer.');
+    }
+
+    return res.redirect(`/project/${projectId}`);
+};
+
+const processVolunteerRemoval = async (req, res) => {
+    const projectId = req.params.id;
+
+    try {
+        await removeVolunteerFromProject(req.session.user.user_id, projectId);
+        req.flash('success', 'You are no longer volunteering for this project.');
+    } catch (error) {
+        console.error('Error removing volunteer signup:', error);
+        req.flash('error', 'There was an error removing your volunteer signup.');
+    }
+
+    return res.redirect(`/project/${projectId}`);
 };
 
 
@@ -134,5 +168,7 @@ export {
     processNewProjectForm,
     showEditProjectForm,
     processEditProjectForm,
+    processVolunteerSignup,
+    processVolunteerRemoval,
     projectValidation
 };
